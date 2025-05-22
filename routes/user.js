@@ -8,10 +8,10 @@ const router = express.Router();
 router.post("/register", userController.registerUser);
 
 // User Authentication
-router.post("/login", userController.userLogin);
+router.post("/login", userController.loginUser);
 
 // Retrieve User Details
-router.get("/details", verify, userController.userRetrieve);
+router.get("/details", verify, userController.getProfile);
 
 // Update User as Admin **(Fixed typo & removed extra parentheses)**
 router.patch("/:id/set-as-admin", verify, verifyAdmin, userController.userUpdateAsAdmin);

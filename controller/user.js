@@ -11,7 +11,7 @@ module.exports.registerUser = (req, res) => {
     } else if (req.body.mobileNo.length !== 11) {
         return res.status(400).send({ error: "Mobile number invalid" });
     } else if (req.body.password.length < 8) {
-        return res.status(400).send({ error: "Password must be atleast 8 characters" });
+        return res.status(400).send({ error: "Password must be at least 8 characters" });
     } else {
         let newUser = new User({
             firstName: req.body.firstName,
@@ -22,10 +22,11 @@ module.exports.registerUser = (req, res) => {
         });
 
         return newUser.save()
-            .then(result => res.status(201).send({ message: "Registered Succesfully" }))
+            .then(result => res.status(201).send({ message: "Registered Successfully" }))
             .catch(error => errorHandler(error, req, res));
     }
 };
+
 
 
 module.exports.loginUser = (req, res) => {
@@ -82,7 +83,7 @@ module.exports.changePassword = async (req, res) => {
 
 
 module.exports.updateAdminStatus = async (req, res) => {
-    const { userId } = req.params.id;
+    const userId = req.params.id; 
 
     try {
         if (!req.user.isAdmin) {
