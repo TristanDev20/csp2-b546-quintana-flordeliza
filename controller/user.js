@@ -43,21 +43,31 @@ module.exports.loginUser = (req, res) => {
     }
 };
 
-module.exports.getDetails = (req, res) => {
-    User.findById(req.user.id)
-    .select("-password")
-    .then(user => {
+module.exports.getDetails = async (req, res) => {
+
+    if (!req.user || !req.user.id) {
+    return res.status(401).json({ error: "Unauthorized: Invalid token or missing user ID" });
+}
+
+    try {
+        const user = await User.findById(req.user.id).select("-password");
         if (!user) {
-            return res.status(404).json({ error: "User not found" }); 
+            return res.status(404).json({ error: "User not found" });
         }
         return res.status(200).json({ user });
-    })
-    .catch(err => res.status(500).json({ error: "Internal Server Error", details: err.message }));
-
+    } catch (err) {
+        return res.status(500).json({ error: "Internal Server Error", details: err.message });
+    }
 };
+
 
 module.exports.updatePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
+
+    if (!req.user || !req.user.id) {
+    return res.status(401).json({ error: "Unauthorized: Invalid token or missing user ID" });
+}
+
 
     try {
         const user = await User.findById(req.user.id);
@@ -75,11 +85,10 @@ module.exports.updatePassword = async (req, res) => {
 
         return res.status(200).json({ message: "Password reset successfully" });
     } catch (err) {
-        console.error(err);
+        console.error("updatePassword error:", err);
         return res.status(500).json({ error: "Internal Server Error", details: err.message });
     }
 };
-
 
 
 module.exports.updateAdminStatus = async (req, res) => {
