@@ -2,9 +2,6 @@ const bcrypt = require("bcrypt");
 const User = require("../models/User");
 const auth = require("../auth");
 
-const { errorHandler } = auth;
-
-
 module.exports.registerUser = (req, res) => {
     if (!req.body.email.includes("@")) {
         return res.status(400).send({ error: "Email invalid" });
@@ -23,11 +20,9 @@ module.exports.registerUser = (req, res) => {
 
         return newUser.save()
             .then(result => res.status(201).send({ message: "Registered Successfully" }))
-            .catch(error => errorHandler(error, req, res));
+            .catch(err => res.status(500).json({ error: err.message }));
     }
 };
-
-
 
 module.exports.loginUser = (req, res) => {
     if (req.body.email.includes("@")) {
@@ -41,12 +36,11 @@ module.exports.loginUser = (req, res) => {
                     ? res.status(200).send({ access: auth.createAccessToken(result) })
                     : res.status(401).send({ message: "Email and password do not match" });
             })
-            .catch(error => errorHandler(error, req, res));
+            .catch(err => res.status(500).json({ error: err.message }));
     } else {
         return res.status(400).send({ message: "Invalid email" });
     }
 };
-
 
 module.exports.getDetails = (req, res) => {
     return User.findById(req.user.id)
@@ -55,13 +49,11 @@ module.exports.getDetails = (req, res) => {
             if (!user) {
                 return res.status(404).json({ error: "User not found" });
             } else {
-                return res.status(200).json({ user: user });
+                return res.status(200).json({ user });
             }
         })
-        .catch(error => errorHandler(error, req, res));
+        .catch(err => res.status(500).json({ error: err.message }));
 };
-
-
 
 module.exports.updatePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
@@ -71,35 +63,38 @@ module.exports.updatePassword = async (req, res) => {
         if (!user) return res.status(404).json({ error: "User not found" });
 
         const isMatch = await bcrypt.compare(currentPassword, user.password);
-        if (!isMatch) return res.status(400).json({ error: "Current password is incorrect" }); 
+        if (!isMatch) return res.status(400).json({ error: "Current password is incorrect" });
 
         user.password = bcrypt.hashSync(newPassword, 10);
         await user.save();
 
-        res.status(201).json({ message: "Password reset successfully" });
+        res.status(200).json({ message: "Password reset successfully" });
     } catch (err) {
-        errorHandler(err, req, res);
+        res.status(500).json({ error: err.message });
     }
 };
 
-
-
 module.exports.updateAdminStatus = async (req, res) => {
-    const { userId } = req.params.id;
+    const userId = req.params.id;
 
     try {
         if (!req.user.isAdmin) {
             return res.status(403).json({ message: "Admin privileges required" });
         }
 
+        
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            return res.status(500).json({ error: "Invalid user ID format", value: userId });
+        }
+
         const user = await User.findById(userId);
-        if (!user) return res.status(404).json({ message: "User not found" });
+        if (!user) return res.status(404).json({ error: "User not found" });
 
         user.isAdmin = true;
         await user.save();
 
         res.status(200).json({ message: "User updated as admin successfully" });
     } catch (err) {
-        errorHandler(err, req, res);
+        res.status(500).json({ error: err.message });
     }
 };
