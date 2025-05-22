@@ -13,10 +13,10 @@ router.post("/login", userController.loginUser);
 // Retrieve User Details
 router.get("/details", verify, userController.getProfile);
 
-// Update User as Admin **(Fixed typo & removed extra parentheses)**
-router.patch("/:id/set-as-admin", verify, verifyAdmin, userController.userUpdateAsAdmin);
+// Update User as Admin 
+router.patch("/:id/set-as-admin", verify, verifyAdmin, userController.updateAdminStatus);
 
-// Update Password **(Fixed missing forward slash in route path)**
-router.put("/update-password", verify, userController.userUpdatePassword);
+// Update Password 
+router.put("/update-password", verify, userController.changePassword);
 
 module.exports = router;

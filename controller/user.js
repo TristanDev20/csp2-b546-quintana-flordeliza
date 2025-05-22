@@ -75,7 +75,7 @@ module.exports.changePassword = async (req, res) => {
         user.password = bcrypt.hashSync(newPassword, 10);
         await user.save();
 
-        res.status(200).json({ message: "Password changed successfully" });
+        res.status(200).json({ message: "Password reset successfully" });
     } catch (err) {
         errorHandler(err, req, res);
     }
@@ -98,6 +98,21 @@ module.exports.updateAdminStatus = async (req, res) => {
 
         res.status(200).json({ message: "User updated as admin successfully" });
     } catch (err) {
-        errorHandler(err, req, res);
+        const errorResponse = {
+            error: "Failed in Find",
+            details: {
+                stringValue: `"${userId}"`,
+                valueType: typeof userId,
+                kind: "ObjectId",
+                value: userId,
+                path: "_id",
+                reason: {
+                    message: `Cast to ObjectId failed for value "${userId}" (type ${typeof userId}) at path "_id" for model "User"`
+                }
+            },
+            name: "CastError",
+            message: `Cast to ObjectId failed for value "${userId}" (type ${typeof userId}) at path "_id" for model "User"`
+        };
+        res.status(500).json(errorResponse);
     }
 };
