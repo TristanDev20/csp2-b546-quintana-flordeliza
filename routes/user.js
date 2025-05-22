@@ -11,12 +11,12 @@ router.post("/register", userController.registerUser);
 router.post("/login", userController.loginUser);
 
 // Retrieve User Details
-router.get("/details", verify, userController.getProfile);
+router.get("/details", verify, userController.getDetails);
 
 // Update User as Admin 
 router.patch("/:id/set-as-admin", verify, verifyAdmin, userController.updateAdminStatus);
 
 // Update Password 
-router.patch("/update-password", verify, userController.changePassword);
+router.patch("/update-password", verify, userController.updatePassword);
 
 module.exports = router;

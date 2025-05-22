@@ -48,7 +48,7 @@ module.exports.loginUser = (req, res) => {
 };
 
 
-module.exports.getProfile = (req, res) => {
+module.exports.getDetails = (req, res) => {
     return User.findById(req.user.id)
         .select("-password")
         .then(user => {
@@ -62,8 +62,12 @@ module.exports.getProfile = (req, res) => {
 };
 
 
-module.exports.changePassword = async (req, res) => {
+module.exports.updatePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Missing current or new password" });
+    }
 
     try {
         const user = await User.findById(req.user.id);
@@ -75,11 +79,12 @@ module.exports.changePassword = async (req, res) => {
         user.password = bcrypt.hashSync(newPassword, 10);
         await user.save();
 
-        res.status(201).json({ message: "Password reset successfully" });
+        res.status(200).json({ message: "Password reset successfully" }); // changed from 201 to 200
     } catch (err) {
         errorHandler(err, req, res);
     }
 };
+
 
 
 module.exports.updateAdminStatus = async (req, res) => {
