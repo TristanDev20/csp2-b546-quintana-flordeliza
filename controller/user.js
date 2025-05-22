@@ -53,12 +53,12 @@ module.exports.getDetails = (req, res) => {
         .select("-password")
         .then(user => {
             if (!user) {
-                return res.status(404).json({ error: "User not found" }); 
+                return res.status(404).json({ error: "User not found" });
             } else {
                 return res.status(200).json({ user });
             }
         })
-        .catch(err => res.status(500).json({ error: err.message })); 
+        .catch(err => res.status(404).json({ error: "User retrieval failed", details: err.message })); 
 };
 
 module.exports.updatePassword = async (req, res) => {
@@ -74,12 +74,11 @@ module.exports.updatePassword = async (req, res) => {
         user.password = bcrypt.hashSync(newPassword, 10);
         await user.save();
 
-        res.status(200).json({ message: "Password reset successfully" }); 
+        res.status(201).json({ message: "Password reset successfully" });
     } catch (err) {
-        res.status(500).json({ error: err.message }); 
+        res.status(401).json({ error: "Password update failed", details: err.message }); 
     }
 };
-
 
 
 module.exports.updateAdminStatus = async (req, res) => {
