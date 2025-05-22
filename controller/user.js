@@ -1,9 +1,7 @@
 const bcrypt = require("bcrypt");
+const mongoose = require("mongoose"); // Ensure mongoose is imported
 const User = require("../models/User");
 const auth = require("../auth");
-
-const { errorHandler } = auth;
-
 
 module.exports.registerUser = (req, res) => {
     if (!req.body.email.includes("@")) {
@@ -23,11 +21,9 @@ module.exports.registerUser = (req, res) => {
 
         return newUser.save()
             .then(result => res.status(201).send({ message: "Registered Successfully" }))
-            .catch(error => errorHandler(error, req, res));
+            .catch(err => res.status(500).json({ error: err.message }));
     }
 };
-
-
 
 module.exports.loginUser = (req, res) => {
     if (req.body.email.includes("@")) {
@@ -41,24 +37,24 @@ module.exports.loginUser = (req, res) => {
                     ? res.status(200).send({ access: auth.createAccessToken(result) })
                     : res.status(401).send({ message: "Email and password do not match" });
             })
-            .catch(error => errorHandler(error, req, res));
+            .catch(err => res.status(500).json({ error: err.message }));
     } else {
         return res.status(400).send({ message: "Invalid email" });
     }
 };
 
+module.exports.getDetails = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id).select("-password");
 
-module.exports.getDetails = (req, res) => {
-    return User.findById(req.user.id)
-        .select("-password")
-        .then(user => {
-            if (!user) {
-                return res.status(404).json({ error: "User not found" });
-            } else {
-                return res.status(200).json({ user });
-            }
-        })
-        .catch(err => res.status(500).json({ error: "Internal Server Error", details: err.message })); 
+        if (!user) {
+            return res.status(404).json({ error: "User not found" });
+        }
+
+        res.status(200).json({ user });
+    } catch (err) {
+        res.status(500).json({ error: "Internal Server Error", details: err.message });
+    }
 };
 
 module.exports.updatePassword = async (req, res) => {
@@ -74,45 +70,35 @@ module.exports.updatePassword = async (req, res) => {
         user.password = bcrypt.hashSync(newPassword, 10);
         await user.save();
 
-        res.status(200).json({ message: "Password reset successfully" }); 
+        res.status(200).json({ message: "Password reset successfully" });
     } catch (err) {
-        res.status(500).json({ error: "Internal Server Error", details: err.message }); 
+        console.error(err);
+        res.status(500).json({ error: "Internal Server Error", details: err.message });
     }
 };
 
-
-
 module.exports.updateAdminStatus = async (req, res) => {
-    const userId = req.params.id; 
+    const userId = req.params.id;
 
     try {
         if (!req.user.isAdmin) {
             return res.status(403).json({ message: "Admin privileges required" });
         }
 
+        // Validate ObjectId format to prevent `CastError`
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            return res.status(400).json({ error: "Invalid user ID format", value: userId });
+        }
+
         const user = await User.findById(userId);
-        if (!user) return res.status(404).json({ message: "User not found" });
+        if (!user) return res.status(404).json({ error: "User not found" });
 
         user.isAdmin = true;
         await user.save();
 
         res.status(200).json({ message: "User updated as admin successfully" });
     } catch (err) {
-        const errorResponse = {
-            error: "Failed in Find",
-            details: {
-                stringValue: `"${userId}"`,
-                valueType: typeof userId,
-                kind: "ObjectId",
-                value: userId,
-                path: "_id",
-                reason: {
-                    message: `Cast to ObjectId failed for value "${userId}" (type ${typeof userId}) at path "_id" for model "User"`
-                }
-            },
-            name: "CastError",
-            message: `Cast to ObjectId failed for value "${userId}" (type ${typeof userId}) at path "_id" for model "User"`
-        };
-        res.status(500).json(errorResponse);
+        console.error(err);
+        res.status(500).json({ error: "Internal Server Error", details: err.message });
     }
 };
