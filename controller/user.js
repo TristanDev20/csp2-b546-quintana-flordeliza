@@ -2,6 +2,9 @@ const bcrypt = require("bcrypt");
 const User = require("../models/User");
 const auth = require("../auth");
 
+const { errorHandler } = auth;
+
+
 module.exports.registerUser = (req, res) => {
     if (!req.body.email.includes("@")) {
         return res.status(400).send({ error: "Email invalid" });
@@ -20,9 +23,11 @@ module.exports.registerUser = (req, res) => {
 
         return newUser.save()
             .then(result => res.status(201).send({ message: "Registered Successfully" }))
-            .catch(err => res.status(500).json({ error: err.message }));
+            .catch(error => errorHandler(error, req, res));
     }
 };
+
+
 
 module.exports.loginUser = (req, res) => {
     if (req.body.email.includes("@")) {
@@ -36,11 +41,12 @@ module.exports.loginUser = (req, res) => {
                     ? res.status(200).send({ access: auth.createAccessToken(result) })
                     : res.status(401).send({ message: "Email and password do not match" });
             })
-            .catch(err => res.status(500).json({ error: err.message }));
+            .catch(error => errorHandler(error, req, res));
     } else {
         return res.status(400).send({ message: "Invalid email" });
     }
 };
+
 
 module.exports.getDetails = (req, res) => {
     return User.findById(req.user.id)
@@ -49,11 +55,13 @@ module.exports.getDetails = (req, res) => {
             if (!user) {
                 return res.status(404).json({ error: "User not found" });
             } else {
-                return res.status(200).json({ user });
+                return res.status(200).json({ user: user });
             }
         })
-        .catch(err => res.status(500).json({ error: err.message }));
+        .catch(error => errorHandler(error, req, res));
 };
+
+
 
 module.exports.updatePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
@@ -63,38 +71,50 @@ module.exports.updatePassword = async (req, res) => {
         if (!user) return res.status(404).json({ error: "User not found" });
 
         const isMatch = await bcrypt.compare(currentPassword, user.password);
-        if (!isMatch) return res.status(400).json({ error: "Current password is incorrect" });
+        if (!isMatch) return res.status(400).json({ error: "Current password is incorrect" }); 
 
         user.password = bcrypt.hashSync(newPassword, 10);
         await user.save();
 
-        res.status(200).json({ message: "Password reset successfully" });
+        res.status(201).json({ message: "Password reset successfully" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        errorHandler(err, req, res);
     }
 };
 
+
+
 module.exports.updateAdminStatus = async (req, res) => {
-    const userId = req.params.id;
+    const userId = req.params.id; 
 
     try {
         if (!req.user.isAdmin) {
             return res.status(403).json({ message: "Admin privileges required" });
         }
 
-        
-        if (!mongoose.Types.ObjectId.isValid(userId)) {
-            return res.status(500).json({ error: "Invalid user ID format", value: userId });
-        }
-
         const user = await User.findById(userId);
-        if (!user) return res.status(404).json({ error: "User not found" });
+        if (!user) return res.status(404).json({ message: "User not found" });
 
         user.isAdmin = true;
         await user.save();
 
         res.status(200).json({ message: "User updated as admin successfully" });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        const errorResponse = {
+            error: "Failed in Find",
+            details: {
+                stringValue: `"${userId}"`,
+                valueType: typeof userId,
+                kind: "ObjectId",
+                value: userId,
+                path: "_id",
+                reason: {
+                    message: `Cast to ObjectId failed for value "${userId}" (type ${typeof userId}) at path "_id" for model "User"`
+                }
+            },
+            name: "CastError",
+            message: `Cast to ObjectId failed for value "${userId}" (type ${typeof userId}) at path "_id" for model "User"`
+        };
+        res.status(500).json(errorResponse);
     }
 };
