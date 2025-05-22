@@ -46,17 +46,17 @@ module.exports.loginUser = (req, res) => {
 module.exports.getDetails = async (req, res) => {
 
     if (!req.user || !req.user.id) {
-    return res.status(404).json({ error: "Unauthorized: Invalid token or missing user ID" });
+    return res.status(404).json({ message: "User not found" });
 }
 
     try {
         const user = await User.findById(req.user.id).select("-password");
         if (!user) {
-            return res.status(404).json({ error: "User not found" });
+            return res.status(404).json({ message: "User not found" });
         }
         return res.status(200).json({ user });
     } catch (err) {
-        return res.status(500).json({ error: "Internal Server Error", details: err.message });
+        return res.status(500).json({ message: "Internal Server Error", details: err.message });
     }
 };
 
@@ -65,19 +65,19 @@ module.exports.updatePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
 
     if (!req.user || !req.user.id) {
-    return res.status(404).json({ error: "Unauthorized: Invalid token or missing user ID" });
+    return res.status(404).json({ message: "User not found or unauthorized" });
 }
 
 
     try {
         const user = await User.findById(req.user.id);
         if (!user) {
-            return res.status(404).json({ error: "User not found" });
+            return res.status(404).json({ message: "User not found" });
         }
 
         const isMatch = await bcrypt.compare(currentPassword, user.password);
         if (!isMatch) {
-            return res.status(401).json({ error: "Current password is incorrect" });
+            return res.status(401).json({ message: "Current password is incorrect" });
         }
 
         user.password = await bcrypt.hash(newPassword, 10);
@@ -86,7 +86,7 @@ module.exports.updatePassword = async (req, res) => {
         return res.status(200).json({ message: "Password reset successfully" });
     } catch (err) {
         console.error("updatePassword error:", err);
-        return res.status(500).json({ error: "Internal Server Error", details: err.message });
+        return res.status(500).json({ message: "Internal Server Error", details: err.message });
     }
 };
 

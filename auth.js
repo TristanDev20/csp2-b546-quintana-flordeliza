@@ -35,7 +35,7 @@ module.exports.verify = (req, res, next) => {
 
         jwt.verify(token, JWT_SECRET_KEY, function(err, decodedToken){
             if(err) {
-                return res.status(404).json({
+                return res.status(401).json({
                     auth: "Failed",
                     message: err.message
                 });
