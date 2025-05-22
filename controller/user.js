@@ -53,9 +53,9 @@ module.exports.getDetails = (req, res) => {
         .select("-password")
         .then(user => {
             if (!user) {
-                return res.status(200).json({ error: "User not found" }); 
+                return res.status(404).json({ error: "User not found" });
             } else {
-                return res.status(200).json({ user: user });
+                return res.status(200).json({ user });
             }
         })
         .catch(error => errorHandler(error, req, res));
@@ -64,26 +64,23 @@ module.exports.getDetails = (req, res) => {
 
 
 module.exports.updatePassword = async (req, res) => {
-  const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body;
 
-  try {
-    const user = await User.findById(req.user.id);
+    try {
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(404).json({ message: "User not found" });
 
-    if (!user) return res.status(404).json({ message: 'User not found' });
+        const isMatch = await bcrypt.compare(currentPassword, user.password);
+        if (!isMatch) return res.status(400).json({ message: "Current password is incorrect" }); 
 
-    const isMatch = await bcrypt.compare(currentPassword, user.password);
-    if (!isMatch) return res.status(404).json({ message: 'Current password is incorrect' });
+        user.password = bcrypt.hashSync(newPassword, 10);
+        await user.save();
 
-    user.password = await bcrypt.hashSync(newPassword, 10);
-
-    await user.save();
-
-    res.status(200).json({ message: 'Password reset successfully' });
-  } catch (err) {
-    errorHandler(err, req, res);
-  }
+        res.status(200).json({ message: "Password reset successfully" });
+    } catch (err) {
+        errorHandler(err, req, res);
+    }
 };
-
 
 
 
