@@ -55,11 +55,13 @@ module.exports.getDetails = (req, res) => {
             if (!user) {
                 return res.status(404).json({ error: "User not found" });
             } else {
-                return res.status(200).json({ user });
+                return res.status(200).json({ user: user });
             }
         })
-        .catch(err => res.status(404).json({ error: "User retrieval failed", details: err.message })); 
+        .catch(error => errorHandler(error, req, res));
 };
+
+
 
 module.exports.updatePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
@@ -69,20 +71,21 @@ module.exports.updatePassword = async (req, res) => {
         if (!user) return res.status(404).json({ error: "User not found" });
 
         const isMatch = await bcrypt.compare(currentPassword, user.password);
-        if (!isMatch) return res.status(400).json({ error: "Current password is incorrect" });
+        if (!isMatch) return res.status(400).json({ error: "Current password is incorrect" }); 
 
         user.password = bcrypt.hashSync(newPassword, 10);
         await user.save();
 
         res.status(201).json({ message: "Password reset successfully" });
     } catch (err) {
-        res.status(401).json({ error: "Password update failed", details: err.message }); 
+        errorHandler(err, req, res);
     }
 };
 
 
+
 module.exports.updateAdminStatus = async (req, res) => {
-    const userId = req.params.id; 
+    const { userId } = req.params.id;
 
     try {
         if (!req.user.isAdmin) {
@@ -97,21 +100,6 @@ module.exports.updateAdminStatus = async (req, res) => {
 
         res.status(200).json({ message: "User updated as admin successfully" });
     } catch (err) {
-        const errorResponse = {
-            error: "Failed in Find",
-            details: {
-                stringValue: `"${userId}"`,
-                valueType: typeof userId,
-                kind: "ObjectId",
-                value: userId,
-                path: "_id",
-                reason: {
-                    message: `Cast to ObjectId failed for value "${userId}" (type ${typeof userId}) at path "_id" for model "User"`
-                }
-            },
-            name: "CastError",
-            message: `Cast to ObjectId failed for value "${userId}" (type ${typeof userId}) at path "_id" for model "User"`
-        };
-        res.status(500).json(errorResponse);
+        errorHandler(err, req, res);
     }
 };
