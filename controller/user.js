@@ -45,15 +45,15 @@ module.exports.loginUser = (req, res) => {
 
 module.exports.getDetails = (req, res) => {
     User.findById(req.user.id)
-        .select("-password")
-        .then(user => {
-            if (!user) {
-                res.status(404).json({ error: "User not found" });
-            } else {
-                res.status(200).json({ user });
-            }
-        })
-        .catch(err => res.status(500).json({ error: "Internal Server Error", details: err.message }));
+    .select("-password")
+    .then(user => {
+        if (!user) {
+            return res.status(404).json({ error: "User not found" }); 
+        }
+        return res.status(200).json({ user });
+    })
+    .catch(err => res.status(500).json({ error: "Internal Server Error", details: err.message }));
+
 };
 
 module.exports.updatePassword = (req, res) => {
@@ -67,18 +67,25 @@ module.exports.updatePassword = (req, res) => {
 
             const isMatch = bcrypt.compareSync(currentPassword, user.password);
             if (!isMatch) {
-                return res.status(400).json({ error: "Current password is incorrect" });
+                return res.status(401).json({ error: "Current password is incorrect" }); // ✅ improved
             }
 
             user.password = bcrypt.hashSync(newPassword, 10);
-            return user.save();
+            return user.save(); // returns a Promise
         })
-        .then(() => res.status(200).json({ message: "Password reset successfully" }))
+        .then(saved => {
+            if (saved) {
+                return res.status(200).json({ message: "Password reset successfully" });
+            }
+            // fallback safeguard
+            return res.status(500).json({ error: "Failed to save new password" });
+        })
         .catch(err => {
             console.error(err);
             res.status(500).json({ error: "Internal Server Error", details: err.message });
         });
 };
+
 
 module.exports.updateAdminStatus = async (req, res) => {
     const userId = req.params.id;
@@ -88,7 +95,6 @@ module.exports.updateAdminStatus = async (req, res) => {
             return res.status(403).json({ message: "Admin privileges required" });
         }
 
-        // Validate ObjectId format to prevent `CastError`
         if (!mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(400).json({ error: "Invalid user ID format", value: userId });
         }
