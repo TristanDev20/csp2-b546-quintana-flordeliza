@@ -43,38 +43,41 @@ module.exports.loginUser = (req, res) => {
     }
 };
 
-module.exports.getDetails = async (req, res) => {
-    try {
-        const user = await User.findById(req.user.id).select("-password");
-
-        if (!user) {
-            return res.status(404).json({ error: "User not found" });
-        }
-
-        res.status(200).json({ user });
-    } catch (err) {
-        res.status(500).json({ error: "Internal Server Error", details: err.message });
-    }
+module.exports.getDetails = (req, res) => {
+    User.findById(req.user.id)
+        .select("-password")
+        .then(user => {
+            if (!user) {
+                res.status(404).json({ error: "User not found" });
+            } else {
+                res.status(200).json({ user });
+            }
+        })
+        .catch(err => res.status(500).json({ error: "Internal Server Error", details: err.message }));
 };
 
-module.exports.updatePassword = async (req, res) => {
+module.exports.updatePassword = (req, res) => {
     const { currentPassword, newPassword } = req.body;
 
-    try {
-        const user = await User.findById(req.user.id);
-        if (!user) return res.status(404).json({ error: "User not found" });
+    User.findById(req.user.id)
+        .then(user => {
+            if (!user) {
+                return res.status(404).json({ error: "User not found" });
+            }
 
-        const isMatch = await bcrypt.compare(currentPassword, user.password);
-        if (!isMatch) return res.status(400).json({ error: "Current password is incorrect" });
+            const isMatch = bcrypt.compareSync(currentPassword, user.password);
+            if (!isMatch) {
+                return res.status(400).json({ error: "Current password is incorrect" });
+            }
 
-        user.password = bcrypt.hashSync(newPassword, 10);
-        await user.save();
-
-        res.status(200).json({ message: "Password reset successfully" });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: "Internal Server Error", details: err.message });
-    }
+            user.password = bcrypt.hashSync(newPassword, 10);
+            return user.save();
+        })
+        .then(() => res.status(200).json({ message: "Password reset successfully" }))
+        .catch(err => {
+            console.error(err);
+            res.status(500).json({ error: "Internal Server Error", details: err.message });
+        });
 };
 
 module.exports.updateAdminStatus = async (req, res) => {
