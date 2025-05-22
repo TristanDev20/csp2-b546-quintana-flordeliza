@@ -53,9 +53,9 @@ module.exports.getProfile = (req, res) => {
         .select("-password")
         .then(user => {
             if (!user) {
-                return res.status(404).send({ error: "User not found" });
+                return res.status(404).json({ error: "User not found" }); 
             } else {
-                return res.status(200).send({user: user});
+                return res.status(200).json({ user: user });
             }
         })
         .catch(error => errorHandler(error, req, res));
