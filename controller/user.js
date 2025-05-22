@@ -46,7 +46,7 @@ module.exports.loginUser = (req, res) => {
 module.exports.getDetails = async (req, res) => {
 
     if (!req.user || !req.user.id) {
-    return res.status(401).json({ error: "Unauthorized: Invalid token or missing user ID" });
+    return res.status(404).json({ error: "Unauthorized: Invalid token or missing user ID" });
 }
 
     try {
@@ -65,7 +65,7 @@ module.exports.updatePassword = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
 
     if (!req.user || !req.user.id) {
-    return res.status(401).json({ error: "Unauthorized: Invalid token or missing user ID" });
+    return res.status(404).json({ error: "Unauthorized: Invalid token or missing user ID" });
 }
 
 
