@@ -53,7 +53,7 @@ module.exports.getDetails = (req, res) => {
     return User.findById(req.user.id)
         .then(user => {
             if (!user) {
-                return res.status(200).send({ error: "User not found" });
+                return res.status(404).send({ error: "User not found" });
             } else {
                 return res.status(200).send({user: user});
             }
@@ -75,7 +75,7 @@ module.exports.updatePassword = async (req, res) => {
     user.password = bcrypt.hashSync(newPassword, 13);
     await user.save();
 
-    res.status(201).json({ message: "Password reset successfully" });
+    res.status(200).json({ message: "Password reset successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
