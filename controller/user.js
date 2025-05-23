@@ -69,7 +69,6 @@ module.exports.updatePassword = async (req, res) => {
 
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    // Hash and update the password
     user.password = bcrypt.hashSync(newPassword, 10);
     await user.save();
 
