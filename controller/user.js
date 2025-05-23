@@ -61,35 +61,22 @@ module.exports.getDetails = (req, res) => {
         .catch(err => res.status(500).json({ error: err.message }));
 };
 
-module.exports.updatePassword = (req, res) => {
-  const { currentPassword, newPassword } = req.body;
+module.exports.updatePassword = async (req, res) => {
+  const { newPassword } = req.body;
 
-  User.findById(req.user.id)
-    .then((user) => {
-      if (!user) {
-        return res.status(404).json({ error: "User not found" });
-      } else {
-        return bcrypt
-          .compare(currentPassword, user.password)
-          .then((isMatch) => {
-            if (!isMatch) {
-              return res
-                .status(400)
-                .json({ error: "Current password is incorrect" });
-            } else {
-              user.password = bcrypt.hashSync(newPassword, 13);
-              return user.save().then(() => {
-                return res
-                  .status(201)
-                  .json({ message: "Password reset successfully" });
-              });
-            }
-          });
-      }
-    })
-    .catch((err) => {
-      return res.status(500).json({ error: err.message });
-    });
+  try {
+    const user = await User.findById(req.user.id); 
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    // Hash and update the password
+    user.password = bcrypt.hashSync(newPassword, 10);
+    await user.save();
+
+    res.status(201).json({ message: 'Password reset successfully' });
+  } catch (err) {
+    return res.status(500).json({error: err.message});
+  }
 };
 
 
