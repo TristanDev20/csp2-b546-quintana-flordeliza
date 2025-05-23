@@ -5,7 +5,6 @@ const auth = require("../auth");
 
 const { errorHandler } = auth;
 
-
 module.exports.registerUser = (req, res) => {
   if (!req.body.email.includes("@")) {
     return res.status(400).send({ error: "Email invalid" });
@@ -25,7 +24,7 @@ module.exports.registerUser = (req, res) => {
     return newUser
       .save()
       .then(result => res.status(201).send({ message: "Registered Successfully" }))
-      .catch(err => res.status(500).json({ error: err.message }));
+      .catch(err => errorHandler(err, req, res));
   }
 };
 
@@ -41,13 +40,11 @@ module.exports.loginUser = (req, res) => {
           ? res.status(200).send({ access: auth.createAccessToken(result) })
           : res.status(401).send({ message: "Email and password do not match" });
       })
-      .catch(err => res.status(500).json({ error: err.message }));
+      .catch(err => errorHandler(err, req, res));
   } else {
     return res.status(400).send({ message: "Invalid email" });
   }
 };
-
-
 
 module.exports.getDetails = (req, res) => {
     return User.findById(req.user.id)
@@ -58,7 +55,7 @@ module.exports.getDetails = (req, res) => {
                 return res.status(200).send({user: user});
             }
         })
-        .catch(err => res.status(500).json({ error: err.message }));
+        .catch(err => errorHandler(err, req, res));
 };
 
 module.exports.updatePassword = async (req, res) => {
@@ -74,10 +71,9 @@ module.exports.updatePassword = async (req, res) => {
 
     res.status(201).json({ message: 'Password reset successfully' });
   } catch (err) {
-    return res.status(500).json({error: err.message});
+    errorHandler(err, req, res);
   }
 };
-
 
 module.exports.updateAdminStatus = async (req, res) => {
   const userId = req.params.id;
@@ -99,7 +95,6 @@ module.exports.updateAdminStatus = async (req, res) => {
 
     res.status(200).json({ message: "User updated as admin successfully" });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Internal Server Error", details: err.message });
+    errorHandler(err, req, res);
   }
 };
