@@ -1,7 +1,10 @@
 const bcrypt = require("bcrypt");
-const mongoose = require("mongoose"); // Ensure mongoose is imported
+const mongoose = require("mongoose"); 
 const User = require("../models/User");
 const auth = require("../auth");
+
+const { errorHandler } = auth;
+
 
 module.exports.registerUser = (req, res) => {
   if (!req.body.email.includes("@")) {
@@ -44,60 +47,40 @@ module.exports.loginUser = (req, res) => {
   }
 };
 
-module.exports.getDetails = (req, res) => {
-  // If no user is provided (or missing token data), return 404.
-  if (!req.user || !req.user.id) {
-    return res.status(404).json({ message: "User not found" });
-  }
 
-  User.findById(req.user.id)
-    .select("-password")
-    .then(user => {
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      } else {
-        return res.status(200).json({ user });
-      }
-    })
-    .catch(err =>
-      res.status(500).json({ message: "Internal Server Error", details: err.message })
-    );
+
+module.exports.getDetails = (req, res) => {
+    return User.findById(req.user.id)
+        .then(user => {
+            if (!user) {
+                return res.status(200).send({ error: "User not found" });
+            } else {
+                return res.status(200).send({user: user});
+            }
+        })
+        .catch(err => res.status(500).json({ error: err.message }));
 };
 
-module.exports.updatePassword = (req, res) => {
+module.exports.updatePassword = async (req, res) => {
   const { currentPassword, newPassword } = req.body;
 
-  if (!req.user || !req.user.id) {
-    return res.status(404).json({ message: "User not found or unauthorized" });
-  }
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ error: "User not found" });
 
-  User.findById(req.user.id)
-    .then(user => {
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      return bcrypt.compare(currentPassword, user.password)
-        .then(isMatch => {
-          if (!isMatch) {
-            // If current password does not match, return with 401.
-            return res.status(401).json({ message: "Current password is incorrect" });
-          }
-          // If passwords match, hash the new password.
-          return bcrypt.hash(newPassword, 10)
-            .then(hashedPassword => {
-              user.password = hashedPassword;
-              return user.save();
-            })
-            .then(() => {
-              return res.status(200).json({ message: "Password reset successfully" });
-            });
-        });
-    })
-    .catch(err => {
-      console.error("updatePassword error:", err);
-      return res.status(500).json({ message: "Internal Server Error", details: err.message });
-    });
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch)
+      return res.status(400).json({ error: "Current password is incorrect" });
+
+    user.password = bcrypt.hashSync(newPassword, 13);
+    await user.save();
+
+    res.status(201).json({ message: "Password reset successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 };
+
 
 module.exports.updateAdminStatus = async (req, res) => {
   const userId = req.params.id;
@@ -107,7 +90,6 @@ module.exports.updateAdminStatus = async (req, res) => {
       return res.status(403).json({ message: "Admin privileges required" });
     }
 
-    // Validate ObjectId format to help prevent CastErrors.
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({ error: "Invalid user ID format", value: userId });
     }
