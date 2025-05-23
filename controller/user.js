@@ -61,24 +61,35 @@ module.exports.getDetails = (req, res) => {
         .catch(err => res.status(500).json({ error: err.message }));
 };
 
-module.exports.updatePassword = async (req, res) => {
+module.exports.updatePassword = (req, res) => {
   const { currentPassword, newPassword } = req.body;
 
-  try {
-    const user = await User.findById(req.user.id);
-    if (!user) return res.status(404).json({ error: "User not found" });
-
-    const isMatch = await bcrypt.compare(currentPassword, user.password);
-    if (!isMatch)
-      return res.status(400).json({ error: "Current password is incorrect" });
-
-    user.password = bcrypt.hashSync(newPassword, 13);
-    await user.save();
-
-    res.status(200).json({ message: "Password reset successfully" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  User.findById(req.user.id)
+    .then((user) => {
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      } else {
+        return bcrypt
+          .compare(currentPassword, user.password)
+          .then((isMatch) => {
+            if (!isMatch) {
+              return res
+                .status(400)
+                .json({ error: "Current password is incorrect" });
+            } else {
+              user.password = bcrypt.hashSync(newPassword, 13);
+              return user.save().then(() => {
+                return res
+                  .status(201)
+                  .json({ message: "Password reset successfully" });
+              });
+            }
+          });
+      }
+    })
+    .catch((err) => {
+      return res.status(500).json({ error: err.message });
+    });
 };
 
 
