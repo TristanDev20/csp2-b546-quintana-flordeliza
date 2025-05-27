@@ -12,10 +12,10 @@ router.post("/", verify, verifyAdmin, productController.createProduct);
 router.get("/all", verify, productController.getAllProducts);
 
 // Retrieve all active products
-router.get("/active", productController.getAllActiveProducts);
+router.get("/active", verify, productController.getAllActiveProducts);
 
 // Retrieve single product
-router.get("/:productId", productController.getSingleProduct);
+router.get("/:productId", verify, productController.getSingleProduct);
 
 // Update Product Info
 router.patch("/:productId/update", verify, verifyAdmin, productController.updateProduct);
