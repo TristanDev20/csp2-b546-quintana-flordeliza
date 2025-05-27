@@ -36,7 +36,13 @@ module.exports.addToCart = (req, res) => {
         return res.status(400).json({ message: "Valid product ID, quantity, and subtotal required" });
     }
 
-    Cart.findOne({ userId })
+    User.findById(userId) 
+        .then(user => {
+            if (!user) {
+                throw { status: 404, message: "User not found" };
+            }
+            return Cart.findOne({ userId });
+        })
         .then(cart => {
             if (!cart) {
                 return new Cart({ userId, cartItems: [], totalPrice: 0 }).save();
