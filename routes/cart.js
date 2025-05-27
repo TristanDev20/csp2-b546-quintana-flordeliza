@@ -5,7 +5,7 @@ const { verify, verifyAdmin } = require("../auth");
 
 const router = express.Router();
 
-
+router.get("/active", verify, cartController.getActiveCart);
 
 // Retrieve User's Cart
 router.get("/get-cart", verify, cartController.retrieveCart);
