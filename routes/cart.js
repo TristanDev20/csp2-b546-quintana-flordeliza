@@ -1,6 +1,6 @@
 const express = require("express");
 const cartController = require("../controller/cart");
-const { verify, verifyAdmin } = require("../auth");
+const { verify } = require("../auth"); //remove verifyAdmin
 
 
 const router = express.Router();

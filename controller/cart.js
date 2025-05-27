@@ -16,7 +16,7 @@ module.exports.retrieveCart = async (req, res) => {
         const cart = await Cart.findOne({ userId });
 
         if (!cart) {
-            return res.status(404).json({ message: "Cart not found" });
+            return res.status(200).json({ message: "Cart not found" });// status code: 200
         }
 
         res.status(200).json({ cart });
@@ -27,59 +27,64 @@ module.exports.retrieveCart = async (req, res) => {
 
 
 
-module.exports.addToCart = (req, res) => {
+module.exports.addToCart = async (req, res) => {
     const userId = req.user.id;
     const { productId, quantity, subtotal } = req.body;
 
+    // 1. Disallow admin from adding to cart
     if (req.user.isAdmin) {
         return res.status(403).json({ message: "Admins cannot add items to the cart." });
     }
 
+    // 2. Basic validations
     if (!productId || quantity < 1 || subtotal < 1) {
         return res.status(400).json({ message: "Valid product ID, quantity, and subtotal required" });
     }
 
-    Cart.findOne({ userId })
-        .then(cart => {
-            if (!cart) {
-                return new Cart({ userId, cartItems: [], totalPrice: 0 }).save();
-            }
-            return cart;
-        })
-        .then(cart => {
-            return Product.findById(productId).then(product => {
-                if (!product) {
-                    throw { status: 404, message: "Product not found" };
-                }
-                return { cart, product };
+    try {
+        // 3. Check product existence and isActive
+        const product = await Product.findById(productId);
+        if (!product) {
+            return res.status(404).json({ message: "Product not found" });
+        }
+
+        if (!product.isActive) {
+            return res.status(403).json({ message: "Product is inactive and cannot be added to cart" });
+        }
+
+        // 4. Find or create cart
+        let cart = await Cart.findOne({ userId });
+        if (!cart) {
+            cart = new Cart({ userId, cartItems: [], totalPrice: 0 });
+        }
+
+        // 5. Update or add product to cart
+        let cartItem = cart.cartItems.find(item => item.productId.equals(productId));
+
+        if (cartItem) {
+            cartItem.quantity += quantity;
+            cartItem.subtotal = cartItem.quantity * product.price;
+        } else {
+            cart.cartItems.push({
+                productId: product._id,
+                quantity,
+                subtotal: quantity * product.price, // safer than trusting client subtotal
             });
-        })
-        .then(({ cart, product }) => {
-            let cartItem = cart.cartItems.find(item => item.productId.equals(productId));
+        }
 
-            if (cartItem) {
-                cartItem.quantity += quantity;
-                cartItem.subtotal = cartItem.quantity * product.price;
-            } else {
-                cart.cartItems.push({
-                    productId: product._id,
-                    quantity,
-                    subtotal,
-                });
-            }
+        // 6. Recalculate total
+        cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
 
-            cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
-            return cart.save();
-        })
-        .then(updatedCart => {
-            res.status(200).json({ message: "Item added to cart successfully", cart: updatedCart });
-        })
-        .catch(err => {
-            errorHandler(err, req, res);
-        });
+        // 7. Save and respond
+        const updatedCart = await cart.save();
+        res.status(200).json({ message: "Item added to cart successfully", cart: updatedCart });
+
+    } catch (err) {
+        errorHandler(err, req, res);
+    }
 };
 
-module.exports.updateCartQuantity = (req, res) => {
+module.exports.updateCartQuantity = async (req, res) => {
     const userId = req.user.id;
     const { productId, newQuantity } = req.body;
 
@@ -91,27 +96,35 @@ module.exports.updateCartQuantity = (req, res) => {
         return res.status(400).json({ message: "Valid product ID and quantity required" });
     }
 
-    Cart.findOne({ userId })
-        .then(cart => {
-            if (!cart) {
-                return res.status(404).json({ message: "Cart not found" });
-            }
+    try {
+        const cart = await Cart.findOne({ userId });
+        if (!cart) {
+            return res.status(404).json({ message: "Cart not found" });
+        }
 
-            const cartItem = cart.cartItems.find(item => item.productId.equals(productId));
-            if (!cartItem) {
-                return res.status(404).json({ message: "Product not found in cart" });
-            }
+        const cartItem = cart.cartItems.find(item => item.productId.equals(productId));
+        if (!cartItem) {
+            return res.status(404).json({ message: "Product not found in cart" });
+        }
 
-            cartItem.quantity = newQuantity;
-            cartItem.subtotal = cartItem.quantity * (cartItem.price ?? 1);
+        const product = await Product.findById(productId);
+        if (!product) {
+            return res.status(404).json({ message: "Product not found" });
+        }
 
-            cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
-            return cart.save();
-        })
-        .then(updatedCart => {
-            res.status(200).json({ message: "Cart item updated successfully", cart: updatedCart });
-        })
-        .catch(err => {
-            errorHandler(err, req, res);
-        });
+        if (!product.isActive) {
+            return res.status(403).json({ message: "Product is inactive. Cannot update cart quantity." });
+        }
+
+        cartItem.quantity = newQuantity;
+        cartItem.subtotal = newQuantity * product.price;
+
+        cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
+
+        const updatedCart = await cart.save();
+        res.status(200).json({ message: "Cart item updated successfully", cart: updatedCart });
+
+    } catch (err) {
+        errorHandler(err, req, res);
+    }
 };
