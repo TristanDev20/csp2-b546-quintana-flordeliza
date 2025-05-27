@@ -6,19 +6,18 @@ const User = require('../models/User');
 const { errorHandler } = auth;
 
 
-
 module.exports.retrieveCart = async (req, res) => {
     try {
+        // Check if user is an admin (admins are not allowed)
         if (req.user.isAdmin) {
-        return res.status(403).json({ message: "Admins cannot add items to the cart." });
-    }
+            return res.status(403).json({ message: "Admins cannot add items to the cart." });
+        }
         const userId = req.user.id;
-        const cart = await Cart.findOne({ userId });
-
+        
+        const cart = await Cart.findById(userId);
         if (!cart) {
             return res.status(404).json({ message: "Cart not found" });
         }
-
         res.status(200).json({ cart });
     } catch (err) {
         errorHandler(err, req, res);
@@ -26,11 +25,11 @@ module.exports.retrieveCart = async (req, res) => {
 };
 
 
-
-module.exports.addToCart = (req, res) => {
+module.exports.addToCart = async (req, res) => {
     const userId = req.user.id;
     const { productId, quantity, subtotal } = req.body;
 
+    
     if (req.user.isAdmin) {
         return res.status(403).json({ message: "Admins cannot add items to the cart." });
     }
@@ -39,10 +38,12 @@ module.exports.addToCart = (req, res) => {
         return res.status(400).json({ message: "Valid product ID, quantity, and subtotal required" });
     }
 
-    Cart.findOne({ userId })
+    
+    Cart.findById(userId)
         .then(cart => {
             if (!cart) {
-                return new Cart({ userId, cartItems: [], totalPrice: 0 }).save();
+               
+                return new Cart({ _id: userId, userId: userId, cartItems: [], totalPrice: 0 }).save();
             }
             return cart;
         })
@@ -56,7 +57,6 @@ module.exports.addToCart = (req, res) => {
         })
         .then(({ cart, product }) => {
             let cartItem = cart.cartItems.find(item => item.productId.equals(productId));
-
             if (cartItem) {
                 cartItem.quantity += quantity;
                 cartItem.subtotal = cartItem.quantity * product.price;
@@ -67,7 +67,6 @@ module.exports.addToCart = (req, res) => {
                     subtotal,
                 });
             }
-
             cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
             return cart.save();
         })
@@ -79,7 +78,7 @@ module.exports.addToCart = (req, res) => {
         });
 };
 
-module.exports.updateCartQuantity = (req, res) => {
+module.exports.updateCartQuantity = async (req, res) => {
     const userId = req.user.id;
     const { productId, newQuantity } = req.body;
 
@@ -91,20 +90,17 @@ module.exports.updateCartQuantity = (req, res) => {
         return res.status(400).json({ message: "Valid product ID and quantity required" });
     }
 
-    Cart.findOne({ userId })
+    Cart.findById(userId)
         .then(cart => {
             if (!cart) {
                 return res.status(404).json({ message: "Cart not found" });
             }
-
             const cartItem = cart.cartItems.find(item => item.productId.equals(productId));
             if (!cartItem) {
                 return res.status(404).json({ message: "Product not found in cart" });
             }
-
             cartItem.quantity = newQuantity;
             cartItem.subtotal = cartItem.quantity * (cartItem.price ?? 1);
-
             cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
             return cart.save();
         })
