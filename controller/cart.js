@@ -36,7 +36,7 @@ module.exports.retrieveCart = async (req, res) => {
             return res.status(404).json({ message: "Cart not found" });
         }
 
-        res.status(200).json({ cart });
+        res.status(200).json({ cart: { cartItems: cart.cartItems } });
     } catch (err) {
         errorHandler(err, req, res);
     }
