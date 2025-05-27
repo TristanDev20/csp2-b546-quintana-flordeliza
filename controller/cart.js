@@ -2,26 +2,10 @@ const mongoose = require("mongoose");
 const Cart = require("../models/Cart.js");
 const Product = require("../models/Product");
 const auth = require("../auth");
+const User = require('../models/User');
 const { errorHandler } = auth;
 
-module.exports.getActiveCart = async (req, res) => {
-    try {
-        if (!req.user || !req.user.id) {
-            return res.status(401).json({ message: "Unauthorized. Please log in." });
-        }
 
-        const userId = req.user.id;
-        const cart = await Cart.findOne({ userId });
-
-        if (!cart || cart.cartItems.length === 0) {
-            return res.status(404).json({ message: "No active cart found", cartItems: [] });
-        }
-
-        res.status(200).json({ cartItems: cart.cartItems, totalPrice: cart.totalPrice });
-    } catch (err) {
-        errorHandler(err, req, res);
-    }
-};
 
 module.exports.retrieveCart = async (req, res) => {
     try {
@@ -37,6 +21,7 @@ module.exports.retrieveCart = async (req, res) => {
         errorHandler(err, req, res);
     }
 };
+
 
 
 module.exports.addToCart = (req, res) => {

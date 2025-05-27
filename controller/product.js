@@ -1,6 +1,7 @@
 const mongoose = require("mongoose"); 
 const Product = require("../models/Product");
 const auth = require("../auth");
+const User = require('../models/User');
 const { errorHandler } = auth;
 
 module.exports.createProduct = async (req, res) => {
