@@ -32,10 +32,9 @@ module.exports.addToCart = (req, res) => {
     const userId = req.user.id;
     const { productId, quantity, subtotal } = req.body;
 
-    if(req.user.isAdmin){
-        return res.status(403).send({ message: 'Admin is forbidden' });
-        }
-
+    if (req.user.isAdmin) {
+        return res.status(403).send({ message: "Admin is forbidden" });
+    }
 
     if (!productId || quantity < 1 || subtotal < 1) {
         return res.status(400).json({ message: "Valid product ID, quantity, and subtotal required" });
@@ -53,6 +52,11 @@ module.exports.addToCart = (req, res) => {
                 if (!product) {
                     throw { status: 404, message: "Product not found" };
                 }
+
+                if (!product.isActive) {
+                    throw { status: 403, message: "Product is inactive and cannot be added to cart" };
+                }
+
                 return { cart, product };
             });
         })

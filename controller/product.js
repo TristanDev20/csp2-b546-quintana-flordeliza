@@ -42,18 +42,12 @@ module.exports.getAllProducts = async (req, res) => {
 
 
 module.exports.getAllActiveProducts = async (req, res) => {
-    try {
-        const activeProducts = await Product.find({ isActive: true }); 
-
-        
-        if (!activeProducts || activeProducts.length === 0) {
-            return res.status(404).json({ message: "No active products found", products: [] });
-        }
-
-        res.status(200).json(activeProducts);
-    } catch (err) {
-        errorHandler(err, req, res);
-    }
+	try {
+		const activeProducts = await Product.find({isActive: true});
+		res.status(200).json(activeProducts);
+	} catch (err) {
+		errorHandler(err, req, res);
+	}
 };
 
 module.exports.getSingleProduct = async (req, res) => {
