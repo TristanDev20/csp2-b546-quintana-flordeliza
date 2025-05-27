@@ -50,7 +50,7 @@ module.exports.getAllActiveProducts = async (req, res) => {
             return res.status(404).json({ message: "No active products found", products: [] });
         }
 
-        res.status(200).json({ products: activeProducts });
+        res.status(200).json(activeProducts);
     } catch (err) {
         errorHandler(err, req, res);
     }
