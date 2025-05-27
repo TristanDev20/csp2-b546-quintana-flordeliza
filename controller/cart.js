@@ -6,6 +6,10 @@ const { errorHandler } = auth;
 
 module.exports.getActiveCart = async (req, res) => {
     try {
+        if (!req.user || !req.user.id) {
+            return res.status(401).json({ message: "Unauthorized. Please log in." });
+        }
+
         const userId = req.user.id;
         const cart = await Cart.findOne({ userId });
 
@@ -21,6 +25,10 @@ module.exports.getActiveCart = async (req, res) => {
 
 module.exports.retrieveCart = async (req, res) => {
     try {
+        if (!req.user || !req.user.id) {
+            return res.status(401).json({ message: "Unauthorized. Please log in." });
+        }
+
         const userId = req.user.id;
         const cart = await Cart.findOne({ userId });
 
@@ -36,6 +44,10 @@ module.exports.retrieveCart = async (req, res) => {
 
 module.exports.addToCart = async (req, res) => {
     try {
+        if (!req.user || !req.user.id) {
+            return res.status(401).json({ message: "Unauthorized. Please log in." });
+        }
+
         const userId = req.user.id;
         const { productId, quantity } = req.body;
 
@@ -69,7 +81,7 @@ module.exports.addToCart = async (req, res) => {
         cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
         const updatedCart = await cart.save();
 
-        res.status(200).json({ message: "Item added to cart successfully", cartItems: updatedCart.cartItems });
+        res.status(200).json({ message: "Item added to cart successfully", cartItems: updatedCart.cartItems, totalPrice: updatedCart.totalPrice });
     } catch (err) {
         errorHandler(err, req, res);
     }
@@ -77,6 +89,10 @@ module.exports.addToCart = async (req, res) => {
 
 module.exports.updateCartQuantity = async (req, res) => {
     try {
+        if (!req.user || !req.user.id) {
+            return res.status(401).json({ message: "Unauthorized. Please log in." });
+        }
+
         const userId = req.user.id;
         const { productId, newQuantity } = req.body;
 
@@ -100,7 +116,7 @@ module.exports.updateCartQuantity = async (req, res) => {
         cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
         const updatedCart = await cart.save();
 
-        res.status(200).json({ message: "Cart item updated successfully", cartItems: updatedCart.cartItems });
+        res.status(200).json({ message: "Cart item updated successfully", cartItems: updatedCart.cartItems, totalPrice: updatedCart.totalPrice });
     } catch (err) {
         errorHandler(err, req, res);
     }
