@@ -8,16 +8,21 @@ const { errorHandler } = auth;
 
 
 module.exports.retrieveCart = async (req, res) => {
-    return Cart.find({ userId: req.user.id })
-        .then(carts => {
-            if (carts.length > 0) {
-                return res.status(200).send(carts);
-            }
-            return res.status(404).send({
-                message: 'Cart not found'
-            });
-        })
-        .catch(error => errorHandler(error, req, res));
+    try {
+        if (req.user.isAdmin) {
+        return res.status(403).json({ message: "Admins cannot add items to the cart." });
+    }
+        const userId = req.user.id;
+        const cart = await Cart.findOne({ userId });
+
+        if (!cart) {
+            return res.status(404).json({ message: "Cart not found" });
+        }
+
+        res.status(200).json({ cart });
+    } catch (err) {
+        errorHandler(err, req, res);
+    }
 };
 
 
@@ -26,7 +31,7 @@ module.exports.addToCart = (req, res) => {
     const userId = req.user.id;
     const { productId, quantity, subtotal } = req.body;
 
-    if (!req.user || req.user.isAdmin) {
+    if (req.user.isAdmin) {
         return res.status(403).json({ message: "Admins cannot add items to the cart." });
     }
 
@@ -78,7 +83,7 @@ module.exports.updateCartQuantity = (req, res) => {
     const userId = req.user.id;
     const { productId, newQuantity } = req.body;
 
-    if (!req.user || req.user.isAdmin) {
+    if (req.user.isAdmin) {
         return res.status(403).json({ message: "Admins cannot update cart quantities." });
     }
 
