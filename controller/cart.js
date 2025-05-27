@@ -14,10 +14,10 @@ module.exports.getActiveCart = async (req, res) => {
         const cart = await Cart.findOne({ userId });
 
         if (!cart || cart.cartItems.length === 0) {
-            return res.status(404).json({ message: "No active cart found", cartItems: [] });
+            return res.status(404).json({ message: "No active cart found" });
         }
 
-        res.status(200).json({ cartItems: cart.cartItems, totalPrice: cart.totalPrice });
+        res.status(200).json({ cart });
     } catch (err) {
         errorHandler(err, req, res);
     }
@@ -32,11 +32,11 @@ module.exports.retrieveCart = async (req, res) => {
         const userId = req.user.id;
         const cart = await Cart.findOne({ userId });
 
-        if (!cart || !cart.cartItems.length) {
-            return res.status(404).json({ message: "Cart is empty or not found", cartItems: [] });
+        if (!cart) {
+            return res.status(404).json({ message: "Cart not found" });
         }
 
-        res.status(200).json({ cartItems: cart.cartItems, totalPrice: cart.totalPrice });
+        res.status(200).json({ cart });
     } catch (err) {
         errorHandler(err, req, res);
     }
@@ -49,10 +49,10 @@ module.exports.addToCart = async (req, res) => {
         }
 
         const userId = req.user.id;
-        const { productId, quantity } = req.body;
+        const { productId, quantity, subtotal } = req.body;
 
-        if (!productId || quantity < 1) {
-            return res.status(400).json({ message: "Valid product ID and quantity required" });
+        if (!productId || quantity < 1 || subtotal < 1) {
+            return res.status(400).json({ message: "Valid product ID, quantity, and subtotal required" });
         }
 
         let cart = await Cart.findOne({ userId });
@@ -74,14 +74,14 @@ module.exports.addToCart = async (req, res) => {
             cart.cartItems.push({
                 productId: product._id,
                 quantity,
-                subtotal: product.price * quantity,
+                subtotal,
             });
         }
 
         cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
         const updatedCart = await cart.save();
 
-        res.status(200).json({ message: "Item added to cart successfully", cartItems: updatedCart.cartItems, totalPrice: updatedCart.totalPrice });
+        res.status(200).json({ message: "Item added to cart successfully", cart: updatedCart });
     } catch (err) {
         errorHandler(err, req, res);
     }
@@ -111,12 +111,12 @@ module.exports.updateCartQuantity = async (req, res) => {
         }
 
         cartItem.quantity = newQuantity;
-        cartItem.subtotal = cartItem.quantity * (cartItem.price || 1);
+        cartItem.subtotal = cartItem.quantity * (cartItem.price ?? 1);
 
         cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
         const updatedCart = await cart.save();
 
-        res.status(200).json({ message: "Cart item updated successfully", cartItems: updatedCart.cartItems, totalPrice: updatedCart.totalPrice });
+        res.status(200).json({ message: "Cart item updated successfully", cart: updatedCart });
     } catch (err) {
         errorHandler(err, req, res);
     }
