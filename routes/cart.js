@@ -8,13 +8,13 @@ const router = express.Router();
 
 
 // Retrieve User's Cart
-router.get("/get-cart", verify, cartController.retrieveUserCart);
+router.get("/get-cart", verify, cartController.retrieveCart);
 
 // Add to Cart
 router.post("/add-to-cart", verify, cartController.addToCart);
 
 // Change Product Quantities in Cart
-router.patch("/update-cart-quantity", verify, cartController.changeProductQuantitiesInCart);
+router.patch("/update-cart-quantity", verify, cartController.updateCartQuantity);
 
 
 module.exports = router;
