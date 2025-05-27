@@ -6,12 +6,11 @@ const { errorHandler } = auth;
 
 module.exports.retrieveCart = async (req, res) => {
     try {
-        const userId = req.user.id;
-
         if (!req.user || req.user.isAdmin) {
             return res.status(403).json({ message: "Admins are not allowed to access this feature." });
         }
 
+        const userId = req.user.id;
         const cart = await Cart.findOne({ userId });
 
         if (!cart) {
@@ -23,6 +22,7 @@ module.exports.retrieveCart = async (req, res) => {
         errorHandler(err, req, res);
     }
 };
+
 
 module.exports.addToCart = (req, res) => {
     const userId = req.user.id;
