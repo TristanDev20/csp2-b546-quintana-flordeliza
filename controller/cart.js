@@ -17,7 +17,7 @@ module.exports.getActiveCart = async (req, res) => {
             return res.status(404).json({ message: "No active cart found" });
         }
 
-        res.status(200).json({ cart });
+        res.status(200).json({ cart: { cartItems: [...] } });
     } catch (err) {
         errorHandler(err, req, res);
     }
