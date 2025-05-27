@@ -8,18 +8,16 @@ const { errorHandler } = auth;
 
 
 module.exports.retrieveCart = async (req, res) => {
-    try {
-        const userId = req.user.id;
-        const cart = await Cart.findOne({ userId });
-
-        if (!cart) {
-            return res.status(404).json({ message: "Cart not found" });
-        }
-
-        res.status(200).json({ cart });
-    } catch (err) {
-        errorHandler(err, req, res);
-    }
+    return Cart.find({ userId: req.user.id })
+        .then(carts => {
+            if (carts.length > 0) {
+                return res.status(200).send(carts);
+            }
+            return res.status(404).send({
+                message: 'Cart not found'
+            });
+        })
+        .catch(error => errorHandler(error, req, res));
 };
 
 
