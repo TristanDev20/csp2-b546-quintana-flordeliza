@@ -26,4 +26,10 @@ router.patch("/:productId/archive", verify, verifyAdmin, productController.archi
 // Activate Product
 router.patch("/:productId/activate", verify, verifyAdmin, productController.activateProduct);
 
+// Search products by their names 
+router.post("/search-by-name", productController.retrieveByName);
+
+// Search products by price ranges
+router.post("/search-by-price", productController.retrieveByPriceRange);
+
 module.exports = router;
