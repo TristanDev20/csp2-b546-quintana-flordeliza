@@ -137,3 +137,55 @@ module.exports.activateProduct = async (req, res) => {
 		errorHandler(err, req, res);
 	}
 };
+
+
+module.exports.retrieveByName = async (req, res) => {
+    
+    try {
+    	const productName = req.body.name;
+
+    	if (!productName){
+    		return res.status(400).json({ error: "Product name is required"});
+    	}
+
+    	const result = await Product.findOne({name: productName});
+    	
+    	if (!result) {
+    		return res.status(404).json({ error: "Product not found"});
+    }
+    	res.status(200).json(result);
+    } catch (err) {
+	errorHandler(err, req, res);
+	}
+};
+
+
+
+module.exports.retrieveByPriceRange = async (req, res) => {
+    
+    try {
+    	const {minPrice, maxPrice} = req.body;
+
+    	 // Check if both values are missing or undefined
+        if (minPrice == null && maxPrice == null) {
+            return res.status(400).json({ error: "Both minPrice and maxPrice are required" });
+        }
+
+        // If one of them is missing
+        if (minPrice == null || maxPrice == null) {
+            return res.status(400).json({ error: "Both values must be provided" });
+        }
+
+        // If values are invalid
+        if (typeof minPrice !== "number" || typeof maxPrice !== "number" || minPrice > maxPrice) {
+            return res.status(400).json({ error: "Invalid minPrice or maxPrice values" });
+        }
+
+    	const results = await Product.find({price: {$gte:minPrice, $lte:maxPrice} 
+    });
+
+    res.status(200).json(results);	
+    } catch (err) {
+	errorHandler(err, req, res);
+	}
+};
