@@ -167,10 +167,10 @@ module.exports.clearCart = async (req, res) => {
     Cart.findOne({ userId })
         .then(cart => {
             if (!cart) {
-                res.status(404).json({message: "Cart not found"});
+                res.status(200).json({message: "Cart not found"});
             }
             if (cart.cartItems.length === 0) {
-                res.status(400).json({message: "Cart is already empty"});
+                res.status(200).json({message: "Cart is already empty"});
             }
 
             cart.cartItems = [];
