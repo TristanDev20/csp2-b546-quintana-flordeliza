@@ -123,3 +123,65 @@ module.exports.updateCartQuantity = (req, res) => {
             errorHandler(err, req, res);
         });
 };
+
+module.exports.removeFromCart = async (req, res) => {
+    const userId = req.user.id;
+    const { productId } = req.params;
+
+    if(req.user.isAdmin){
+        return res.status(403).send({message: "Admin is forbidden"});
+    }
+
+
+    Cart.findOne({ userId })
+        .then(cart => {
+            if (!cart) {
+                res.status(404).json({message: "Item not found in cart"});
+            }
+            const cartItemIndex = cart.cartItems.findIndex(item => item.productId.equals(productId));
+
+            if (cartItemIndex === -1) {
+                res.status(404).json({message: "Item not found in cart"});
+            }
+
+            cart.cartItems.splice(cartItemIndex, 1);
+            cart.totalPrice = cart.cartItems.reduce((total, item) => total + item.subtotal, 0);
+
+            return cart.save();
+        })
+        .then(updatedCart => {
+            res.status(200).json({message: "Item removed from cart successfully", updatedCart: updatedCart});
+        })
+        .catch(err => {
+            errorHandler(err, req, res);
+        });
+};
+
+module.exports.clearCart = async (req, res) => {
+    const userId = req.user.id;
+
+    if (req.user.isAdmin) {
+        return res.status(403).send({ message: "Admin is forbidden" });
+    }
+
+    Cart.findOne({ userId })
+        .then(cart => {
+            if (!cart) {
+                res.status(404).json({message: "Cart not found"});
+            }
+            if (cart.cartItems.length === 0) {
+                res.status(400).json({message: "Cart is already empty"});
+            }
+
+            cart.cartItems = [];
+            cart.totalPrice = 0;
+
+            return cart.save();
+        })
+        .then(updatedCart => {
+            res.status(200).json({ message: "Cart cleared successfully", cart: updatedCart });
+        })
+        .catch(err => {
+            errorHandler(err, req, res);
+        });
+};
