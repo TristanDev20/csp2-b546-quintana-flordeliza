@@ -1,6 +1,6 @@
 const express = require("express");
 const cartController = require("../controller/cart");
-const { verify } = require("../auth"); //remove verifyAdmin
+const { verify } = require("../auth"); 
 
 
 const router = express.Router();
@@ -19,7 +19,7 @@ router.patch("/update-cart-quantity", verify, cartController.updateCartQuantity)
 router.patch("/:productId/remove-from-cart", verify, cartController.removeFromCart);
 
 // clear cart
-router.put("/clear-cart", verify, cartController.clearCart)
+router.put("/clear-cart", verify, cartController.clearCart);
 
 
 module.exports = router;
