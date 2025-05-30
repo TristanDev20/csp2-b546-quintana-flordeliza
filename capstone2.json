@@ -1,0 +1,10 @@
+{
+    "url": "https://4n41lm8es8.execute-api.us-west-2.amazonaws.com/production",
+    "routesPrefix": {
+
+        "users": "/users",
+        "products": "/products",
+        "orders": "/orders",
+        "cart": "/cart"
+    }
+}
