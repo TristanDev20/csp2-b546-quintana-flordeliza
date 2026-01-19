@@ -16,12 +16,29 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 const corsOptions = {
+  origin: [
+    "http://localhost:3000",
+    "http://localhost:4000",
+    "https://csp3-hosting-flordeliza-quintana.vercel.app"
+  ],
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+};
+
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions)); 
+
+
+/*const corsOptions = {
     origin: ["http://localhost:3000", "http://localhost:4000"],
     credentials: true,
     optionsSuccessStatus: 200
 };
 
 app.use(cors(corsOptions));
+*/
+
 
 // Database Setup
 mongoose.connect(process.env.MONGODB_STRING);
