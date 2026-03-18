@@ -26,18 +26,19 @@ module.exports.createProduct = async (req, res) => {
 
 
 module.exports.getAllProducts = async (req, res) => {
-	try {
-		const products = await Product.find(); 
-		if (!products) {
-			return res.status(403).json({
-				"auth": "Failed",
-				"message": "Action Forbidden"
-			});
-		}
-		res.status(200).json(products);
-	} catch (err) {
-		errorHandler(err, req, res);
-	}
+    try { 
+        if (!req.user || !req.user.isAdmin) { 
+            return res.status(403).json({
+                auth: "Failed",
+                message: "Action Forbidden"
+            });
+        }
+
+        const products = await Product.find(); 
+        res.status(200).json(products);
+    } catch (err) {
+        errorHandler(err, req, res);
+    }
 };
 
 

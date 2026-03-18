@@ -40,6 +40,7 @@ module.exports.createOrder = async (req, res) => {
 
 		res.status(201).json({
 			message: "Order successfully",
+			orderId: savedOrder._id
 		});
 
 	} catch (err) {
